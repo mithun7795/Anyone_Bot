@@ -1,3 +1,4 @@
+
 import os
 import hashlib
 import threading
@@ -26,6 +27,15 @@ POST_TEXT = (
     "❤️ ಎಲ್ಲಾ ತರಹದ ಮೂವಿಗಳು ಒಂದೇ ಜಾಗದಲ್ಲಿ!\n"
     "🔍 ಗ್ರೂಪ್‌ಗೆ Join ಆಗಿ, ನಿಮಗೆ ಬೇಕಾದ ಮೂವಿಯನ್ನು Search ಮಾಡಿ!\n\n"
     "👇 JOIN NOW 👇"
+)
+
+# SHARE message: group link appears 3 times
+SHARE_TEXT = (
+    POST_TEXT
+    + "\n\n"
+    + GROUP_LINK
+    + "\n"
+    + GROUP_LINK
 )
 
 AUTO_INTERVAL = 5 * 60 * 60
@@ -61,7 +71,7 @@ def send_share_button(chat_id):
 
         share_url = "https://t.me/share/url?" + urlencode({
             "url": GROUP_LINK,
-            "text": POST_TEXT
+            "text": SHARE_TEXT
         })
 
         keyboard.add(
