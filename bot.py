@@ -1,4 +1,3 @@
-
 import os
 import hashlib
 import threading
@@ -15,7 +14,8 @@ if not TOKEN:
 
 GROUP_LINK = "https://t.me/+waMaNp63RYU2NTY1"
 
-bot = telebot.TeleBot(TOKEN)
+# IMPORTANT: Run handlers synchronously inside webhook
+bot = telebot.TeleBot(TOKEN, threaded=False)
 app = Flask(__name__)
 
 POST_TEXT = (
@@ -94,6 +94,8 @@ def auto_post(chat_id):
 
 @bot.message_handler(commands=["start"])
 def start(message):
+    print("START COMMAND RECEIVED:", message.chat.id)
+
     bot.reply_to(
         message,
         "👋 Welcome!\n\nYour bot is working successfully! ✅"
@@ -145,7 +147,7 @@ def stop_auto(message):
 
 @app.route("/")
 def home():
-    return "Bot is Running!"
+    return "Bot is Running!", 200
 
 
 @app.route("/webhook", methods=["POST"])
@@ -162,6 +164,14 @@ def webhook():
             request.get_data().decode("utf-8")
         )
 
+        if update.message:
+            print(
+                "WEBHOOK MESSAGE:",
+                update.message.text,
+                "CHAT TYPE:",
+                update.message.chat.type
+            )
+
         bot.process_new_updates([update])
         return "OK", 200
 
@@ -172,6 +182,7 @@ def webhook():
 
 try:
     bot.remove_webhook()
+
     result = bot.set_webhook(
         url=WEBHOOK_URL,
         secret_token=WEBHOOK_SECRET,
