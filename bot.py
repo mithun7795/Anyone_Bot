@@ -15,17 +15,20 @@ app = Flask(__name__)
 
 POST_TEXT = (
     "🎬 MOVIE LOVERS, THIS IS FOR YOU! 🔥\n\n"
-    "🍿 Find All Types of Movies in One Place!\n\n"
+    "🍿 Find All Types of Movies in One Place!\n"
     "🚀 Join Our Group, Search Your Favourite Movie & Enjoy!\n\n"
-    "🎥 ಮೂವಿ ಪ್ರಿಯರೇ, ನಿಮಗಾಗಿಯೇ ಈ ಗ್ರೂಪ್!\n\n"
-    "❤️ ಎಲ್ಲಾ ತರಹದ ಮೂವಿಗಳು ಒಂದೇ ಜಾಗದಲ್ಲಿ!\n\n"
+    "🎥 ಮೂವಿ ಪ್ರಿಯರೇ, ನಿಮಗಾಗಿಯೇ ಈ ಗ್ರೂಪ್!\n"
+    "❤️ ಎಲ್ಲಾ ತರಹದ ಮೂವಿಗಳು ಒಂದೇ ಜಾಗದಲ್ಲಿ!\n"
     "🔍 ಗ್ರೂಪ್‌ಗೆ Join ಆಗಿ, ನಿಮಗೆ ಬೇಕಾದ ಮೂವಿಯನ್ನು Search ಮಾಡಿ!\n\n"
     "👇 JOIN NOW 👇"
 )
 
+AUTO_INTERVAL = 18000  # 5 HOURS
+
 stop_event = threading.Event()
 auto_lock = threading.Lock()
 last_message_id = None
+active_chat_id = None
 
 
 def send_share_button(chat_id):
@@ -59,6 +62,7 @@ def send_share_button(chat_id):
         )
 
         last_message_id = msg.message_id
+        print("Share message sent:", msg.message_id)
 
     except Exception as e:
         print("Button error:", e)
@@ -68,7 +72,7 @@ def auto_post(chat_id):
     while not stop_event.is_set():
         send_share_button(chat_id)
 
-        if stop_event.wait(120):
+        if stop_event.wait(AUTO_INTERVAL):
             break
 
 
@@ -82,7 +86,7 @@ def start(message):
 
 @bot.message_handler(commands=["autoshare"])
 def start_auto(message):
-    global last_message_id
+    global last_message_id, active_chat_id
 
     if message.chat.type not in ["group", "supergroup"]:
         return
@@ -92,11 +96,12 @@ def start_auto(message):
             return
 
         last_message_id = None
+        active_chat_id = message.chat.id
         stop_event.clear()
 
         threading.Thread(
             target=auto_post,
-            args=(message.chat.id,),
+            args=(active_chat_id,),
             daemon=True
         ).start()
 
