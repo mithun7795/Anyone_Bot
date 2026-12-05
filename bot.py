@@ -1,7 +1,6 @@
 
 import os
 import threading
-import time
 from urllib.parse import quote
 
 import telebot
@@ -14,79 +13,76 @@ GROUP_LINK = "https://t.me/+waMaNp63RYU2NTY1"
 bot = telebot.TeleBot(TOKEN)
 app = Flask(__name__)
 
-auto_running = False
+last_message_id = None
+auto_running = threading.Event()
 auto_lock = threading.Lock()
+active_chat_id = None
 
 
 def send_share_button(chat_id):
     global last_message_id
 
     try:
-        if last_message_id:
+        if last_message_id is not None:
             try:
                 bot.delete_message(chat_id, last_message_id)
-            except Exception:
-                pass
+            except Exception as e:
+                print("Delete error:", e)
 
         keyboard = InlineKeyboardMarkup()
-        share_url = "https://t.me/share/url?url=" + quote(GROUP_LINK)
+        share_url = (
+            "https://t.me/share/url?url=" + quote(GROUP_LINK)
+        )
+
         keyboard.add(
-            InlineKeyboardButton("📤 SHARE", url=share_url)
+            InlineKeyboardButton(
+                "📤 SHARE YOUR FRIENDS THIS GROUP",
+                url=share_url
+            )
         )
 
         msg = bot.send_message(
             chat_id,
-            "📤 SHARE",
+            "\u2063",
             reply_markup=keyboard
         )
+
         last_message_id = msg.message_id
 
     except Exception as e:
-        print("Share button error:", e)
-
-
-last_message_id = None
+        print("Button error:", e)
 
 
 def auto_post(chat_id):
-    global auto_running
-
-    while auto_running:
+    while auto_running.is_set():
         send_share_button(chat_id)
-        time.sleep(120)
+
+        if auto_running.wait(timeout=120):
+            continue
 
 
 @bot.message_handler(commands=['start'])
 def start(message):
-    keyboard = InlineKeyboardMarkup()
-    share_url = "https://t.me/share/url?url=" + quote(GROUP_LINK)
-    keyboard.add(
-        InlineKeyboardButton("📤 SHARE", url=share_url)
-    )
-
-    bot.send_message(
-        message.chat.id,
-        "👋 Welcome!\n\nYour bot is working successfully! ✅",
-        reply_markup=keyboard
+    bot.reply_to(
+        message,
+        "👋 Welcome!\n\nYour bot is working successfully! ✅"
     )
 
 
 @bot.message_handler(commands=['autoshare'])
 def start_auto(message):
-    global auto_running
+    global active_chat_id
 
     if message.chat.type not in ["group", "supergroup"]:
-        bot.reply_to(message, "ಈ ಕಮಾಂಡ್ ಅನ್ನು ನಿಮ್ಮ ಗ್ರೂಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ.")
         return
 
     with auto_lock:
-        if auto_running:
-            bot.reply_to(message, "Auto SHARE ಈಗಾಗಲೇ ಚಾಲನೆಯಲ್ಲಿದೆ.")
+        if auto_running.is_set():
             return
 
-        auto_running = True
+        active_chat_id = message.chat.id
+        auto_running.set()
 
-    bot.reply_to(message, "✅ ಪ್ರತಿ 2 ನಿಮಿಷಕ್ಕೆ SHARE ಬಟನ್ ಬರುತ್ತದೆ.")
     threading.Thread(
         target=auto_post,
         args=(message.chat.id,),
@@ -96,9 +92,7 @@ def start_auto(message):
 
 @bot.message_handler(commands=['stopautoshare'])
 def stop_auto(message):
-    global auto_running
-    auto_running = False
-    bot.reply_to(message, "Auto SHARE ನಿಲ್ಲಿಸಲಾಗಿದೆ.")
+    auto_running.clear()
 
 
 @app.route('/')
