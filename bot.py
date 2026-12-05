@@ -1,6 +1,5 @@
 
 import os
-import json
 import hashlib
 import threading
 from urllib.parse import urlencode
@@ -29,7 +28,7 @@ POST_TEXT = (
     "👇 JOIN NOW 👇"
 )
 
-AUTO_INTERVAL = 18000  # 5 HOURS
+AUTO_INTERVAL = 5 * 60 * 60
 
 stop_event = threading.Event()
 stop_event.set()
@@ -38,9 +37,7 @@ auto_lock = threading.Lock()
 last_message_id = None
 active_chat_id = None
 
-WEBHOOK_SECRET = hashlib.sha256(
-    TOKEN.encode()
-).hexdigest()
+WEBHOOK_SECRET = hashlib.sha256(TOKEN.encode()).hexdigest()
 
 BASE_URL = os.getenv(
     "RENDER_EXTERNAL_URL",
@@ -84,7 +81,7 @@ def send_share_button(chat_id):
         print("Share message sent:", msg.message_id)
 
     except Exception as e:
-        print("Button error:", e)
+        print("Send message error:", e)
 
 
 def auto_post(chat_id):
@@ -107,16 +104,31 @@ def start(message):
 def start_auto(message):
     global last_message_id, active_chat_id
 
+    print("AUTOSHARE COMMAND RECEIVED")
+
     if message.chat.type not in ["group", "supergroup"]:
+        bot.reply_to(
+            message,
+            "❌ Please use this command in the group."
+        )
         return
 
     with auto_lock:
         if not stop_event.is_set():
+            bot.reply_to(
+                message,
+                "⚠️ Auto SHARE is already running!"
+            )
             return
 
         last_message_id = None
         active_chat_id = message.chat.id
         stop_event.clear()
+
+        bot.reply_to(
+            message,
+            "✅ Auto SHARE started!"
+        )
 
         threading.Thread(
             target=auto_post,
@@ -128,7 +140,7 @@ def start_auto(message):
 @bot.message_handler(commands=["stopautoshare"])
 def stop_auto(message):
     stop_event.set()
-    bot.reply_to(message, "Auto SHARE stopped.")
+    bot.reply_to(message, "🛑 Auto SHARE stopped.")
 
 
 @app.route("/")
@@ -149,6 +161,7 @@ def webhook():
         update = telebot.types.Update.de_json(
             request.get_data().decode("utf-8")
         )
+
         bot.process_new_updates([update])
         return "OK", 200
 
@@ -158,11 +171,15 @@ def webhook():
 
 
 try:
-    bot.set_webhook(
+    bot.remove_webhook()
+    result = bot.set_webhook(
         url=WEBHOOK_URL,
-        secret_token=WEBHOOK_SECRET
+        secret_token=WEBHOOK_SECRET,
+        allowed_updates=["message"]
     )
-    print("Webhook successfully set:", WEBHOOK_URL)
+
+    print("Webhook setup result:", result)
+    print("Webhook URL:", WEBHOOK_URL)
 
 except Exception as e:
     print("Webhook setup error:", e)
