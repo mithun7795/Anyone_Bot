@@ -14,16 +14,18 @@ bot = telebot.TeleBot(TOKEN)
 app = Flask(__name__)
 
 POST_TEXT = (
-    "Share this in all groups and get all types of movies! 🎬\n\n"
-    "ಎಲ್ಲಾ ಗ್ರೂಪ್‌ಗಳಿಗೂ ಶೇರ್ ಮಾಡಿ, ಎಲ್ಲಾ ತರಹದ ಮೂವಿಗಳು ಸಿಗುತ್ತವೆ! 🎬"
+    "🎬 MOVIE LOVERS, THIS IS FOR YOU! 🔥\n\n"
+    "🍿 Find All Types of Movies in One Place!\n\n"
+    "🚀 Join Our Group, Search Your Favourite Movie & Enjoy!\n\n"
+    "🎥 ಮೂವಿ ಪ್ರಿಯರೇ, ನಿಮಗಾಗಿಯೇ ಈ ಗ್ರೂಪ್!\n\n"
+    "❤️ ಎಲ್ಲಾ ತರಹದ ಮೂವಿಗಳು ಒಂದೇ ಜಾಗದಲ್ಲಿ!\n\n"
+    "🔍 ಗ್ರೂಪ್‌ಗೆ Join ಆಗಿ, ನಿಮಗೆ ಬೇಕಾದ ಮೂವಿಯನ್ನು Search ಮಾಡಿ!\n\n"
+    "👇 JOIN NOW 👇"
 )
-
-SHARE_TEXT = POST_TEXT
 
 stop_event = threading.Event()
 auto_lock = threading.Lock()
 last_message_id = None
-active_chat_id = None
 
 
 def send_share_button(chat_id):
@@ -34,13 +36,13 @@ def send_share_button(chat_id):
             try:
                 bot.delete_message(chat_id, last_message_id)
             except Exception as e:
-                print("Old message delete:", e)
+                print("Delete error:", e)
 
         keyboard = InlineKeyboardMarkup()
 
         share_url = "https://t.me/share/url?" + urlencode({
             "url": GROUP_LINK,
-            "text": SHARE_TEXT
+            "text": POST_TEXT
         })
 
         keyboard.add(
@@ -57,10 +59,9 @@ def send_share_button(chat_id):
         )
 
         last_message_id = msg.message_id
-        print("Share message sent:", msg.message_id)
 
     except Exception as e:
-        print("Share button error:", e)
+        print("Button error:", e)
 
 
 def auto_post(chat_id):
@@ -81,23 +82,21 @@ def start(message):
 
 @bot.message_handler(commands=["autoshare"])
 def start_auto(message):
-    global active_chat_id, last_message_id
+    global last_message_id
 
     if message.chat.type not in ["group", "supergroup"]:
         return
 
     with auto_lock:
         if not stop_event.is_set():
-            bot.reply_to(message, "Auto SHARE ಈಗಾಗಲೇ ಚಾಲನೆಯಲ್ಲಿದೆ.")
             return
 
-        active_chat_id = message.chat.id
         last_message_id = None
         stop_event.clear()
 
         threading.Thread(
             target=auto_post,
-            args=(active_chat_id,),
+            args=(message.chat.id,),
             daemon=True
         ).start()
 
@@ -105,7 +104,7 @@ def start_auto(message):
 @bot.message_handler(commands=["stopautoshare"])
 def stop_auto(message):
     stop_event.set()
-    bot.reply_to(message, "Auto SHARE ನಿಲ್ಲಿಸಲಾಗಿದೆ.")
+    bot.reply_to(message, "Auto SHARE stopped.")
 
 
 @app.route("/")
