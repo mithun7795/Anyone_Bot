@@ -1,13 +1,19 @@
 
 import os
+import json
+import hashlib
 import threading
 from urllib.parse import urlencode
 
 import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
-from flask import Flask
+from flask import Flask, request, abort
 
 TOKEN = os.getenv("BOT_TOKEN")
+
+if not TOKEN:
+    raise RuntimeError("BOT_TOKEN is missing!")
+
 GROUP_LINK = "https://t.me/+waMaNp63RYU2NTY1"
 
 bot = telebot.TeleBot(TOKEN)
@@ -26,9 +32,22 @@ POST_TEXT = (
 AUTO_INTERVAL = 18000  # 5 HOURS
 
 stop_event = threading.Event()
+stop_event.set()
+
 auto_lock = threading.Lock()
 last_message_id = None
 active_chat_id = None
+
+WEBHOOK_SECRET = hashlib.sha256(
+    TOKEN.encode()
+).hexdigest()
+
+BASE_URL = os.getenv(
+    "RENDER_EXTERNAL_URL",
+    "https://anyone-bot.onrender.com"
+).rstrip("/")
+
+WEBHOOK_URL = BASE_URL + "/webhook"
 
 
 def send_share_button(chat_id):
@@ -117,7 +136,33 @@ def home():
     return "Bot is Running!"
 
 
-threading.Thread(
-    target=bot.infinity_polling,
-    daemon=True
-).start()
+@app.route("/webhook", methods=["POST"])
+def webhook():
+    secret = request.headers.get(
+        "X-Telegram-Bot-Api-Secret-Token"
+    )
+
+    if secret != WEBHOOK_SECRET:
+        abort(403)
+
+    try:
+        update = telebot.types.Update.de_json(
+            request.get_data().decode("utf-8")
+        )
+        bot.process_new_updates([update])
+        return "OK", 200
+
+    except Exception as e:
+        print("Webhook error:", e)
+        return "ERROR", 500
+
+
+try:
+    bot.set_webhook(
+        url=WEBHOOK_URL,
+        secret_token=WEBHOOK_SECRET
+    )
+    print("Webhook successfully set:", WEBHOOK_URL)
+
+except Exception as e:
+    print("Webhook setup error:", e)
