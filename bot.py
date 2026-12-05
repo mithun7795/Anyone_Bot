@@ -1,6 +1,7 @@
 
 import os
 import threading
+import time
 from urllib.parse import quote
 
 import telebot
@@ -16,7 +17,6 @@ app = Flask(__name__)
 last_message_id = None
 auto_running = threading.Event()
 auto_lock = threading.Lock()
-active_chat_id = None
 
 
 def send_share_button(chat_id):
@@ -30,9 +30,7 @@ def send_share_button(chat_id):
                 print("Delete error:", e)
 
         keyboard = InlineKeyboardMarkup()
-        share_url = (
-            "https://t.me/share/url?url=" + quote(GROUP_LINK)
-        )
+        share_url = "https://t.me/share/url?url=" + quote(GROUP_LINK)
 
         keyboard.add(
             InlineKeyboardButton(
@@ -57,8 +55,11 @@ def auto_post(chat_id):
     while auto_running.is_set():
         send_share_button(chat_id)
 
-        if auto_running.wait(timeout=120):
-            continue
+        # Wait for 2 minutes without deleting the button
+        for _ in range(120):
+            if not auto_running.is_set():
+                return
+            time.sleep(1)
 
 
 @bot.message_handler(commands=['start'])
@@ -71,8 +72,6 @@ def start(message):
 
 @bot.message_handler(commands=['autoshare'])
 def start_auto(message):
-    global active_chat_id
-
     if message.chat.type not in ["group", "supergroup"]:
         return
 
@@ -80,7 +79,6 @@ def start_auto(message):
         if auto_running.is_set():
             return
 
-        active_chat_id = message.chat.id
         auto_running.set()
 
     threading.Thread(
