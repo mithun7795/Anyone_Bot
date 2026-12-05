@@ -15,24 +15,22 @@ if not TOKEN:
 
 GROUP_LINK = "https://t.me/+waMaNp63RYU2NTY1"
 
-# IMPORTANT: Run handlers synchronously inside webhook
 bot = telebot.TeleBot(TOKEN, threaded=False)
 app = Flask(__name__)
 
 POST_TEXT = (
-    "🎬 MOVIE LOVERS, THIS IS FOR YOU! 🔥\n\n"
-    "🍿 Find All Types of Movies in One Place!\n"
-    "🚀 Join Our Group, Search Your Favourite Movie & Enjoy!\n\n"
-    "🎥 ಮೂವಿ ಪ್ರಿಯರೇ, ನಿಮಗಾಗಿಯೇ ಈ ಗ್ರೂಪ್!\n"
-    "❤️ ಎಲ್ಲಾ ತರಹದ ಮೂವಿಗಳು ಒಂದೇ ಜಾಗದಲ್ಲಿ!\n"
-    "🔍 ಗ್ರೂಪ್‌ಗೆ Join ಆಗಿ, ನಿಮಗೆ ಬೇಕಾದ ಮೂವಿಯನ್ನು Search ಮಾಡಿ!\n\n"
-    "👇 JOIN NOW 👇"
+    "👇👇👇\n\n"
+    "🌍 SHARE WITH ALL GROUPS!\n"
+    "🎬 FIND ALL TYPES OF MOVIES HERE! 🍿🔥\n\n"
+    "🌍 ಎಲ್ಲಾ ಗ್ರೂಪ್‌ಗಳಿಗೂ ಶೇರ್ ಮಾಡಿ!\n"
+    "🎬 ಎಲ್ಲಾ ತರಹದ ಮೂವಿಗಳು ಇಲ್ಲಿ ಸಿಗುತ್ತವೆ! ❤️"
 )
 
-# SHARE message: group link appears 3 times
 SHARE_TEXT = (
     POST_TEXT
     + "\n\n"
+    + GROUP_LINK
+    + "\n"
     + GROUP_LINK
     + "\n"
     + GROUP_LINK
@@ -70,7 +68,6 @@ def send_share_button(chat_id):
         keyboard = InlineKeyboardMarkup()
 
         share_url = "https://t.me/share/url?" + urlencode({
-            "url": GROUP_LINK,
             "text": SHARE_TEXT
         })
 
