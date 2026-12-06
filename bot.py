@@ -105,12 +105,12 @@ def send_share_button(chat_id):
 
 
 def auto_post(chat_id):
-    while not stop_event.is():
+    while not stop_event.is_set():
 
-        # ಹಳೆಯ ಮೆಸೇಜ್ ಡಿಲೀಟ್
+        # ಹಳೆಯ SHARE ಮೆಸೇಜ್ ಡಿಲೀಟ್
         delete_old_message(chat_id)
 
-        if stop_event.is():
+        if stop_event.is_set():
             break
 
         # ಹೊಸ SHARE ಬಟನ್ ಕಳುಹಿಸು
@@ -123,35 +123,7 @@ def auto_post(chat_id):
     print("AUTO SHARE THREAD STOPPED")
 
 
-# JOIN ಮತ್ತು /// ಅಥವಾ 👈 ಮೆಸೇಜ್ ಡಿಲೀಟ್
-@bot.message_handler(
-    content_types=["new_chat_members", "text"]
-)
-def delete_unwanted_messages(message):
-    try:
-        # ಯಾರಾದರೂ JOIN ಆದರೆ ಡಿಲೀಟ್
-        if message.new_chat_members:
-            bot.delete_message(
-                message.chat.id,
-                message.message_id
-            )
-            print("JOIN MESSAGE DELETED:", message.message_id)
-            return
-
-        # /// ಅಥವಾ 👈 ಇದ್ದರೆ ಡಿಲೀಟ್
-        if message.text and (
-            "///" in message.text or "👈" in message.text
-        ):
-            bot.delete_message(
-                message.chat.id,
-                message.message_id
-            )
-            print("UNWANTED MESSAGE DELETED:", message.message_id)
-
-    except Exception as e:
-        print("MESSAGE DELETE ERROR:", repr(e))
-
-
+# START COMMAND
 @bot.message_handler(commands=["start"])
 def start(message):
     print("START COMMAND RECEIVED:", message.chat.id)
@@ -162,6 +134,7 @@ def start(message):
     )
 
 
+# AUTOSHARE COMMAND
 @bot.message_handler(commands=["autoshare"])
 def start_auto(message):
     global last_message_id, active_chat_id
@@ -199,6 +172,7 @@ def start_auto(message):
         ).start()
 
 
+# STOP AUTOSHARE COMMAND
 @bot.message_handler(commands=["stopautoshare"])
 def stop_auto(message):
     stop_event.set()
@@ -207,6 +181,44 @@ def stop_auto(message):
         message,
         "🛑 Auto SHARE stopped."
     )
+
+
+# ಯಾರಾದರೂ JOIN ಆದರೆ JOIN ಮೆಸೇಜ್ ಡಿಲೀಟ್
+@bot.message_handler(content_types=["new_chat_members"])
+def delete_join_message(message):
+    if message.chat.type not in ["group", "supergroup"]:
+        return
+
+    try:
+        bot.delete_message(
+            message.chat.id,
+            message.message_id
+        )
+        print("JOIN MESSAGE DELETED:", message.message_id)
+
+    except Exception as e:
+        print("JOIN MESSAGE DELETE ERROR:", repr(e))
+
+
+# ಯಾರಾದರೂ /// ಅಥವಾ 👈 ಹಾಕಿದರೆ ಮೆಸೇಜ್ ಡಿಲೀಟ್
+@bot.message_handler(
+    content_types=["text"],
+    func=lambda message: (
+        message.chat.type in ["group", "supergroup"]
+        and message.text is not None
+        and ("///" in message.text or "👈" in message.text)
+    )
+)
+def delete_unwanted_text(message):
+    try:
+        bot.delete_message(
+            message.chat.id,
+            message.message_id
+        )
+        print("UNWANTED MESSAGE DELETED:", message.message_id)
+
+    except Exception as e:
+        print("UNWANTED MESSAGE DELETE ERROR:", repr(e))
 
 
 @app.route("/")
