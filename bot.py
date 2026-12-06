@@ -36,7 +36,8 @@ SHARE_TEXT = (
     + GROUP_LINK
 )
 
-AUTO_INTERVAL = 5 * 60 * 60
+# ಪ್ರತಿ 5 ನಿಮಿಷಕ್ಕೆ ಹೊಸ ಬಟನ್
+AUTO_INTERVAL = 5 * 60
 
 stop_event = threading.Event()
 stop_event.set()
@@ -59,9 +60,11 @@ def send_share_button(chat_id):
     global last_message_id
 
     try:
+        # ಹಿಂದಿನ ಬಟನ್ ಮೆಸೇಜ್ Delete
         if last_message_id is not None:
             try:
                 bot.delete_message(chat_id, last_message_id)
+                print("Old share message deleted:", last_message_id)
             except Exception as e:
                 print("Delete error:", e)
 
