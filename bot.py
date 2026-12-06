@@ -37,7 +37,7 @@ SHARE_TEXT = (
 )
 
 # ಪ್ರತಿ 5 ನಿಮಿಷಕ್ಕೆ ಹೊಸ ಬಟನ್
-AUTO_INTERVAL = 5 * 60
+AUTO_INTERVAL = 300
 
 stop_event = threading.Event()
 stop_event.set()
@@ -56,18 +56,27 @@ BASE_URL = os.getenv(
 WEBHOOK_URL = BASE_URL + "/webhook"
 
 
+def delete_old_message(chat_id):
+    global last_message_id
+
+    if last_message_id is None:
+        return
+
+    old_id = last_message_id
+    last_message_id = None
+
+    try:
+        bot.delete_message(chat_id, old_id)
+        print("OLD SHARE MESSAGE DELETED:", old_id)
+
+    except Exception as e:
+        print("DELETE ERROR:", repr(e))
+
+
 def send_share_button(chat_id):
     global last_message_id
 
     try:
-        # ಹಿಂದಿನ ಬಟನ್ ಮೆಸೇಜ್ Delete
-        if last_message_id is not None:
-            try:
-                bot.delete_message(chat_id, last_message_id)
-                print("Old share message deleted:", last_message_id)
-            except Exception as e:
-                print("Delete error:", e)
-
         keyboard = InlineKeyboardMarkup()
 
         share_url = "https://t.me/share/url?" + urlencode({
@@ -88,18 +97,30 @@ def send_share_button(chat_id):
         )
 
         last_message_id = msg.message_id
-        print("Share message sent:", msg.message_id)
+
+        print("NEW SHARE MESSAGE SENT:", msg.message_id)
 
     except Exception as e:
-        print("Send message error:", e)
+        print("SEND MESSAGE ERROR:", repr(e))
 
 
 def auto_post(chat_id):
     while not stop_event.is_set():
+
+        # ಹಳೆಯ ಮೆಸೇಜ್ ಡಿಲೀಟ್
+        delete_old_message(chat_id)
+
+        if stop_event.is_set():
+            break
+
+        # ಹೊಸ SHARE ಬಟನ್ ಕಳುಹಿಸು
         send_share_button(chat_id)
 
+        # 5 ನಿಮಿಷ ಕಾಯು
         if stop_event.wait(AUTO_INTERVAL):
             break
+
+    print("AUTO SHARE THREAD STOPPED")
 
 
 @bot.message_handler(commands=["start"])
@@ -152,7 +173,11 @@ def start_auto(message):
 @bot.message_handler(commands=["stopautoshare"])
 def stop_auto(message):
     stop_event.set()
-    bot.reply_to(message, "🛑 Auto SHARE stopped.")
+
+    bot.reply_to(
+        message,
+        "🛑 Auto SHARE stopped."
+    )
 
 
 @app.route("/")
@@ -183,10 +208,11 @@ def webhook():
             )
 
         bot.process_new_updates([update])
+
         return "OK", 200
 
     except Exception as e:
-        print("Webhook error:", e)
+        print("Webhook error:", repr(e))
         return "ERROR", 500
 
 
@@ -203,4 +229,4 @@ try:
     print("Webhook URL:", WEBHOOK_URL)
 
 except Exception as e:
-    print("Webhook setup error:", e)
+    print("Webhook setup error:", repr(e))
