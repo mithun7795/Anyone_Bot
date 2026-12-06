@@ -105,12 +105,12 @@ def send_share_button(chat_id):
 
 
 def auto_post(chat_id):
-    while not stop_event.is_set():
+    while not stop_event.is():
 
         # ಹಳೆಯ ಮೆಸೇಜ್ ಡಿಲೀಟ್
         delete_old_message(chat_id)
 
-        if stop_event.is_set():
+        if stop_event.is():
             break
 
         # ಹೊಸ SHARE ಬಟನ್ ಕಳುಹಿಸು
@@ -121,6 +121,35 @@ def auto_post(chat_id):
             break
 
     print("AUTO SHARE THREAD STOPPED")
+
+
+# JOIN ಮತ್ತು /// ಅಥವಾ 👈 ಮೆಸೇಜ್ ಡಿಲೀಟ್
+@bot.message_handler(
+    content_types=["new_chat_members", "text"]
+)
+def delete_unwanted_messages(message):
+    try:
+        # ಯಾರಾದರೂ JOIN ಆದರೆ ಡಿಲೀಟ್
+        if message.new_chat_members:
+            bot.delete_message(
+                message.chat.id,
+                message.message_id
+            )
+            print("JOIN MESSAGE DELETED:", message.message_id)
+            return
+
+        # /// ಅಥವಾ 👈 ಇದ್ದರೆ ಡಿಲೀಟ್
+        if message.text and (
+            "///" in message.text or "👈" in message.text
+        ):
+            bot.delete_message(
+                message.chat.id,
+                message.message_id
+            )
+            print("UNWANTED MESSAGE DELETED:", message.message_id)
+
+    except Exception as e:
+        print("MESSAGE DELETE ERROR:", repr(e))
 
 
 @bot.message_handler(commands=["start"])
