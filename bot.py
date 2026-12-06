@@ -55,6 +55,49 @@ BASE_URL = os.getenv(
 WEBHOOK_URL = BASE_URL + "/webhook"
 
 
+def is_admin(message):
+    try:
+        member = bot.get_chat_member(
+            message.chat.id,
+            message.from_user.id
+        )
+        return member.status in ["creator", "administrator"]
+
+    except Exception as e:
+        print("ADMIN CHECK ERROR:", repr(e))
+        return False
+
+
+def is_test_message(text):
+    value = text.strip().lower()
+    return value in ["test", "ಟೆಸ್ಟ್", "/test", "/ಟೆಸ್ಟ್"]
+
+
+# ಸಾಮಾನ್ಯ ಸದಸ್ಯರ / ಕಮಾಂಡ್ ಡಿಲೀಟ್
+# ಟೆಸ್ಟ್ ಮೆಸೇಜ್ ಮಾತ್ರ ಉಳಿಯುತ್ತದೆ
+@bot.message_handler(
+    content_types=["text"],
+    func=lambda message: (
+        message.chat.type in ["group", "supergroup"]
+        and message.text is not None
+        and message.text.strip().startswith("/")
+        and not is_test_message(message.text)
+        and message.from_user is not None
+        and not is_admin(message)
+    )
+)
+def delete_member_commands(message):
+    try:
+        bot.delete_message(
+            message.chat.id,
+            message.message_id
+        )
+        print("MEMBER COMMAND DELETED:", message.message_id)
+
+    except Exception as e:
+        print("COMMAND DELETE ERROR:", repr(e))
+
+
 def delete_old_message(chat_id):
     global last_message_id
 
@@ -207,7 +250,7 @@ def delete_left_message(message):
         print("LEFT MESSAGE DELETE ERROR:", repr(e))
 
 
-# Delete messages containing /// or 👈
+# /// ಅಥವಾ 👈 ಇರುವ ಮೆಸೇಜ್ ಡಿಲೀಟ್
 @bot.message_handler(
     content_types=["text"],
     func=lambda message: (
