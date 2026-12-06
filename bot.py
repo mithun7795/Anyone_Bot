@@ -36,7 +36,6 @@ SHARE_TEXT = (
     + GROUP_LINK
 )
 
-# ಪ್ರತಿ 5 ನಿಮಿಷಕ್ಕೆ ಹೊಸ ಬಟನ್
 AUTO_INTERVAL = 300
 
 stop_event = threading.Event()
@@ -97,7 +96,6 @@ def send_share_button(chat_id):
         )
 
         last_message_id = msg.message_id
-
         print("NEW SHARE MESSAGE SENT:", msg.message_id)
 
     except Exception as e:
@@ -107,34 +105,27 @@ def send_share_button(chat_id):
 def auto_post(chat_id):
     while not stop_event.is_set():
 
-        # ಹಳೆಯ SHARE ಮೆಸೇಜ್ ಡಿಲೀಟ್
         delete_old_message(chat_id)
 
         if stop_event.is_set():
             break
 
-        # ಹೊಸ SHARE ಬಟನ್ ಕಳುಹಿಸು
         send_share_button(chat_id)
 
-        # 5 ನಿಮಿಷ ಕಾಯು
         if stop_event.wait(AUTO_INTERVAL):
             break
 
     print("AUTO SHARE THREAD STOPPED")
 
 
-# START COMMAND
 @bot.message_handler(commands=["start"])
 def start(message):
-    print("START COMMAND RECEIVED:", message.chat.id)
-
     bot.reply_to(
         message,
         "👋 Welcome!\n\nYour bot is working successfully! ✅"
     )
 
 
-# AUTOSHARE COMMAND
 @bot.message_handler(commands=["autoshare"])
 def start_auto(message):
     global last_message_id, active_chat_id
@@ -172,7 +163,6 @@ def start_auto(message):
         ).start()
 
 
-# STOP AUTOSHARE COMMAND
 @bot.message_handler(commands=["stopautoshare"])
 def stop_auto(message):
     stop_event.set()
@@ -183,7 +173,7 @@ def stop_auto(message):
     )
 
 
-# ಯಾರಾದರೂ JOIN ಆದರೆ JOIN ಮೆಸೇಜ್ ಡಿಲೀಟ್
+# JOIN message delete
 @bot.message_handler(content_types=["new_chat_members"])
 def delete_join_message(message):
     if message.chat.type not in ["group", "supergroup"]:
@@ -200,7 +190,24 @@ def delete_join_message(message):
         print("JOIN MESSAGE DELETE ERROR:", repr(e))
 
 
-# ಯಾರಾದರೂ /// ಅಥವಾ 👈 ಹಾಕಿದರೆ ಮೆಸೇಜ್ ಡಿಲೀಟ್
+# LEFT message delete
+@bot.message_handler(content_types=["left_chat_member"])
+def delete_left_message(message):
+    if message.chat.type not in ["group", "supergroup"]:
+        return
+
+    try:
+        bot.delete_message(
+            message.chat.id,
+            message.message_id
+        )
+        print("LEFT MESSAGE DELETED:", message.message_id)
+
+    except Exception as e:
+        print("LEFT MESSAGE DELETE ERROR:", repr(e))
+
+
+# Delete messages containing /// or 👈
 @bot.message_handler(
     content_types=["text"],
     func=lambda message: (
